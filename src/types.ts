@@ -5,6 +5,7 @@
  * @author Claude Opus 5.5
  */
 
+import type { LanguageOptions } from "@eslint/core";
 import type {
 	CustomRuleDefinitionType,
 	CustomRuleTypeDefinitions,
@@ -450,9 +451,7 @@ export type ShellVariant = "bash" | "posix" | "mksh";
  * Language options. There are none yet: the shell dialect is chosen by the
  * language (`shell/bash`, `shell/posix`, or `shell/mksh`).
  */
-export interface ShellLanguageOptions {
-	[key: string]: unknown;
-}
+export type ShellLanguageOptions = LanguageOptions;
 
 //------------------------------------------------------------------------------
 // Rules
