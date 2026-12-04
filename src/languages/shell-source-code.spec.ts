@@ -62,6 +62,33 @@ describe("ShellSourceCode", () => {
 
 			expect(loc.start).toEqual({ line: 1, column: 10 });
 		});
+
+		it("should locate an empty program at line 1, column 1", () => {
+			const sourceCode = createSourceCode("");
+
+			expect(sourceCode.getLoc(sourceCode.ast)).toEqual({
+				start: { line: 1, column: 1 },
+				end: { line: 1, column: 1 },
+			});
+		});
+
+		it("should end the program after the last character on the second line", () => {
+			const sourceCode = createSourceCode("echo one\r\necho two");
+
+			expect(sourceCode.getLoc(sourceCode.ast)).toEqual({
+				start: { line: 1, column: 1 },
+				end: { line: 2, column: 9 },
+			});
+		});
+
+		it("should end the program at column 1 after a trailing CRLF", () => {
+			const sourceCode = createSourceCode("echo one\r\n");
+
+			expect(sourceCode.getLoc(sourceCode.ast)).toEqual({
+				start: { line: 1, column: 1 },
+				end: { line: 2, column: 1 },
+			});
+		});
 	});
 
 	describe("getText", () => {
