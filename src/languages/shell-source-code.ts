@@ -3,6 +3,10 @@
  * ESLint uses to interact with a parsed shell script.
  */
 
+//------------------------------------------------------------------------------
+// Import
+//------------------------------------------------------------------------------
+
 import {
 	ConfigCommentParser,
 	Directive,
@@ -25,6 +29,10 @@ import type {
 	ProgramNode,
 } from "../types.js";
 
+//------------------------------------------------------------------------------
+// Helpers
+//------------------------------------------------------------------------------
+
 const commentParser = new ConfigCommentParser();
 
 const INLINE_CONFIG =
@@ -40,6 +48,13 @@ const DIRECTIVE_TYPES = new Map<string, DirectiveType>([
 	["eslint-disable-next-line", "disable-next-line"],
 ]);
 
+//------------------------------------------------------------------------------
+// Types
+//------------------------------------------------------------------------------
+
+/**
+ * The options for the Shell source code instance.
+ */
 export interface ShellSourceCodeOptions {
 	text: string;
 	ast: ProgramNode;
@@ -56,18 +71,42 @@ export class ShellSourceCode extends TextSourceCodeBase<{
 	SyntaxElementWithLoc: ShellNode;
 	ConfigNode: CommentNode;
 }> {
-	/** All comments found in the file, in source order. */
+	/**
+	 * The comment nodes in the source code.
+	 */
 	comments: CommentNode[];
 
+	/**
+	 * Cache of parent nodes.
+	 */
 	#parents = new Map<ShellNode, ShellNode>();
+
+	/**
+	 * Cached traversal steps.
+	 */
 	#steps: VisitNodeStep[] | null = null;
+
+	/**
+	 * Collection of inline configuration comments.
+	 */
 	#inlineConfigComments: CommentNode[] | null = null;
 
+	/**
+	 * Creates a new instance.
+	 * @param options The options for the instance.
+	 * @param options.text The source code text.
+	 * @param options.ast The root AST node.
+	 */
 	constructor({ text, ast }: ShellSourceCodeOptions) {
 		super({ text, ast });
 		this.comments = ast.comments;
 	}
 
+	/**
+	 * Returns the loc information for the given node.
+	 * @param node The node to get the loc information for.
+	 * @returns The loc information for the node.
+	 */
 	getLoc(node: ShellNode): SourceLocation {
 		// `TextSourceCodeBase#getLocFromIndex()` uses the root location as its reference.
 		// Compute it directly here to avoid infinite recursion.
@@ -94,21 +133,38 @@ export class ShellSourceCode extends TextSourceCodeBase<{
 		};
 	}
 
+	/**
+	 * Returns the range information for the given node.
+	 * @param node The node to get the range information for.
+	 * @returns The range information for the node.
+	 */
 	getRange(node: ShellNode): SourceRange {
 		return [node.start, node.end];
 	}
 
+	/**
+	 * Returns the parent of the given node.
+	 * @param node The node to get the parent of.
+	 * @returns The parent of the node, or `undefined` if it has no recorded parent.
+	 */
 	getParent(node: ShellNode): ShellNode | undefined {
 		this.#ensureTraversed();
 		return this.#parents.get(node);
 	}
 
+	/**
+	 * Traverses the AST on first use to populate the parent cache.
+	 */
 	#ensureTraversed(): void {
 		if (!this.#steps) {
 			void [...this.traverse()];
 		}
 	}
 
+	/**
+	 * Traverse the source code and return the steps that were taken.
+	 * @returns The steps that were taken while traversing the source code.
+	 */
 	traverse(): Iterable<TraversalStep> {
 		if (this.#steps) {
 			return this.#steps.values();
@@ -116,6 +172,11 @@ export class ShellSourceCode extends TextSourceCodeBase<{
 
 		const steps: VisitNodeStep[] = (this.#steps = []);
 
+		/**
+		 * Recursively visits a node and its children.
+		 * @param node The node to visit.
+		 * @param parent The parent of the node.
+		 */
 		const visit = (
 			node: ShellNode,
 			parent: ShellNode | undefined,
@@ -162,6 +223,7 @@ export class ShellSourceCode extends TextSourceCodeBase<{
 
 	/**
 	 * Returns all comments that look like inline ESLint configuration.
+	 * @returns An array of all inline configuration nodes.
 	 */
 	getInlineConfigNodes(): CommentNode[] {
 		if (!this.#inlineConfigComments) {
@@ -176,6 +238,7 @@ export class ShellSourceCode extends TextSourceCodeBase<{
 	/**
 	 * Returns directives for disabling/enabling rules found in comments,
 	 * such as `# eslint-disable-next-line shell/no-backticks`.
+	 * @returns Information that ESLint needs to further process the directives.
 	 */
 	getDisableDirectives(): {
 		directives: Directive[];
@@ -212,6 +275,7 @@ export class ShellSourceCode extends TextSourceCodeBase<{
 
 	/**
 	 * Applies `# eslint rule: severity` configuration comments.
+	 * @returns Information that ESLint needs to further process the rule configurations.
 	 */
 	applyInlineConfig(): {
 		configs: { config: { rules: RulesConfig }; loc: SourceLocation }[];
