@@ -54,6 +54,9 @@ ruleTester.run("no-unquoted-expansions", rule as never, {
 		"echo ${flag:+two\\ words}",
 		'echo ${flag+"*.txt"}',
 		'echo ${flag:+"@(a|b)"}',
+		// Escaped characters don't form an extended glob
+		"echo ${flag:+@\\ (a|b)}",
+		"echo ${flag:+\\@(a|b)}",
 		// Alternate values of safe special parameters
 		"echo ${?:+--verbose}",
 		'echo ${#:+"$out"}',

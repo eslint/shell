@@ -46,7 +46,9 @@ function hasSplittingText(word: WordNode): boolean {
 		part =>
 			part.type === "ExtendedGlob" ||
 			(part.type === "Literal" &&
-				SPLIT_OR_GLOB_CHARS.test(part.value.replace(/\\./gsu, ""))),
+				// Replace escaped characters instead of removing them, so
+				// that `@\ (a|b)` doesn't become the extended glob `@(a|b)`.
+				SPLIT_OR_GLOB_CHARS.test(part.value.replace(/\\./gsu, "_"))),
 	);
 }
 
