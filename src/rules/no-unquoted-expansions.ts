@@ -27,22 +27,26 @@ const SAFE_PARAMETERS = new Set(["?", "$", "!", "#", "-"]);
 const ALTERNATE_VALUE_OPERATORS = new Set(["+", ":+"]);
 
 /**
- * Characters that make unquoted text split (whitespace) or glob (`*`, `?`,
- * `[`) after expansion.
+ * Text that makes unquoted text split (whitespace) or glob (`*`, `?`, `[`,
+ * and the extended glob operators `+(`, `@(` and `!(`) after expansion.
  */
-const SPLIT_OR_GLOB_CHARS = /[\s*?[]/u;
+const SPLIT_OR_GLOB_CHARS = /[\s*?[]|[+@!]\(/u;
 
 /**
  * Checks whether a word has unquoted text that the shell would split or glob.
  * Escaped characters such as `\ ` are skipped because they don't split.
+ * Extended glob patterns such as `@(a|b)` count too, because they expand to
+ * matching file names when `extglob` is enabled. Inside `${...}` the parser
+ * keeps them as literal text, elsewhere as `ExtendedGlob` parts.
  * @param word The word to check.
- * @returns `true` if a literal part contains splitting or glob characters.
+ * @returns `true` if the word has unquoted text that splits or globs.
  */
-function hasSplittingLiteral(word: WordNode): boolean {
+function hasSplittingText(word: WordNode): boolean {
 	return word.parts.some(
 		part =>
-			part.type === "Literal" &&
-			SPLIT_OR_GLOB_CHARS.test(part.value.replace(/\\./gsu, "")),
+			part.type === "ExtendedGlob" ||
+			(part.type === "Literal" &&
+				SPLIT_OR_GLOB_CHARS.test(part.value.replace(/\\./gsu, ""))),
 	);
 }
 
@@ -92,18 +96,27 @@ const rule: ShellRuleDefinition<{
 				}
 
 				if (part.type === "ParameterExpansion") {
-					if (part.lengthOf || SAFE_PARAMETERS.has(part.name)) {
+					if (part.lengthOf) {
 						continue;
 					}
 
-					if (
-						part.operator &&
-						ALTERNATE_VALUE_OPERATORS.has(part.operator)
-					) {
+					const isAlternateValue =
+						part.operator !== null &&
+						ALTERNATE_VALUE_OPERATORS.has(part.operator);
+
+					/*
+					 * Safe parameters never split, but `${?:+word}` expands
+					 * to `word`, so alternate values are still checked.
+					 */
+					if (!isAlternateValue && SAFE_PARAMETERS.has(part.name)) {
+						continue;
+					}
+
+					if (isAlternateValue) {
 						if (part.word) {
 							// Quoting the whole expansion would change its meaning
 							// when the parameter is unset, so there's no autofix.
-							if (hasSplittingLiteral(part.word)) {
+							if (hasSplittingText(part.word)) {
 								context.report({
 									node: part,
 									messageId: "unquotedAlternateValue",

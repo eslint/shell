@@ -53,6 +53,10 @@ ruleTester.run("no-unquoted-expansions", rule as never, {
 		"echo ${flag:+'two words'}",
 		"echo ${flag:+two\\ words}",
 		'echo ${flag+"*.txt"}',
+		'echo ${flag:+"@(a|b)"}',
+		// Alternate values of safe special parameters
+		"echo ${?:+--verbose}",
+		'echo ${#:+"$out"}',
 	],
 	invalid: [
 		{
@@ -64,6 +68,7 @@ ruleTester.run("no-unquoted-expansions", rule as never, {
 					data: { expansion: "${flag:+two words}" },
 					line: 1,
 					column: 6,
+					endLine: 1,
 					endColumn: 24,
 				},
 			],
@@ -75,6 +80,10 @@ ruleTester.run("no-unquoted-expansions", rule as never, {
 				{
 					messageId: "unquotedAlternateValue",
 					data: { expansion: "${flag+*.txt}" },
+					line: 1,
+					column: 6,
+					endLine: 1,
+					endColumn: 19,
 				},
 			],
 		},
@@ -85,10 +94,75 @@ ruleTester.run("no-unquoted-expansions", rule as never, {
 				{
 					messageId: "unquotedAlternateValue",
 					data: { expansion: "${flag:+-o $out}" },
+					line: 1,
+					column: 6,
+					endLine: 1,
+					endColumn: 22,
 				},
 				{
 					messageId: "unquotedParameterExpansion",
 					data: { expansion: "$out" },
+					line: 1,
+					column: 17,
+					endLine: 1,
+					endColumn: 21,
+				},
+			],
+		},
+		{
+			// Extended glob patterns expand to file names when `extglob` is enabled
+			code: "echo ${flag:+@(a|b)}",
+			output: null,
+			errors: [
+				{
+					messageId: "unquotedAlternateValue",
+					data: { expansion: "${flag:+@(a|b)}" },
+					line: 1,
+					column: 6,
+					endLine: 1,
+					endColumn: 21,
+				},
+			],
+		},
+		{
+			code: "echo ${flag+!(*.md)}",
+			output: null,
+			errors: [
+				{
+					messageId: "unquotedAlternateValue",
+					data: { expansion: "${flag+!(*.md)}" },
+					line: 1,
+					column: 6,
+					endLine: 1,
+					endColumn: 21,
+				},
+			],
+		},
+		{
+			code: "echo ${?:+$out}",
+			output: 'echo ${?:+"$out"}',
+			errors: [
+				{
+					messageId: "unquotedParameterExpansion",
+					data: { expansion: "$out" },
+					line: 1,
+					column: 11,
+					endLine: 1,
+					endColumn: 15,
+				},
+			],
+		},
+		{
+			code: "echo ${?:+*.txt}",
+			output: null,
+			errors: [
+				{
+					messageId: "unquotedAlternateValue",
+					data: { expansion: "${?:+*.txt}" },
+					line: 1,
+					column: 6,
+					endLine: 1,
+					endColumn: 17,
 				},
 			],
 		},
@@ -101,6 +175,7 @@ ruleTester.run("no-unquoted-expansions", rule as never, {
 					data: { expansion: "$var" },
 					line: 1,
 					column: 13,
+					endLine: 1,
 					endColumn: 17,
 				},
 			],
@@ -113,6 +188,7 @@ ruleTester.run("no-unquoted-expansions", rule as never, {
 					messageId: "unquotedCommandSubstitution",
 					line: 1,
 					column: 12,
+					endLine: 1,
 					endColumn: 18,
 				},
 			],
@@ -124,6 +200,10 @@ ruleTester.run("no-unquoted-expansions", rule as never, {
 				{
 					messageId: "unquotedParameterExpansion",
 					data: { expansion: "$var" },
+					line: 1,
+					column: 20,
+					endLine: 1,
+					endColumn: 24,
 				},
 			],
 		},
@@ -134,6 +214,10 @@ ruleTester.run("no-unquoted-expansions", rule as never, {
 				{
 					messageId: "unquotedParameterExpansion",
 					data: { expansion: "${var:-$other}" },
+					line: 1,
+					column: 6,
+					endLine: 1,
+					endColumn: 20,
 				},
 			],
 		},
@@ -146,6 +230,7 @@ ruleTester.run("no-unquoted-expansions", rule as never, {
 					data: { expansion: "$var" },
 					line: 1,
 					column: 6,
+					endLine: 1,
 					endColumn: 10,
 				},
 			],
@@ -153,7 +238,16 @@ ruleTester.run("no-unquoted-expansions", rule as never, {
 		{
 			code: "echo ${var}",
 			output: 'echo "${var}"',
-			errors: [{ messageId: "unquotedParameterExpansion" }],
+			errors: [
+				{
+					messageId: "unquotedParameterExpansion",
+					data: { expansion: "${var}" },
+					line: 1,
+					column: 6,
+					endLine: 1,
+					endColumn: 12,
+				},
+			],
 		},
 		{
 			// The message quotes the expansion as written
@@ -163,6 +257,10 @@ ruleTester.run("no-unquoted-expansions", rule as never, {
 				{
 					messageId: "unquotedParameterExpansion",
 					data: { expansion: "${arr[@]}" },
+					line: 1,
+					column: 6,
+					endLine: 1,
+					endColumn: 15,
 				},
 			],
 		},
@@ -173,52 +271,132 @@ ruleTester.run("no-unquoted-expansions", rule as never, {
 				{
 					messageId: "unquotedParameterExpansion",
 					data: { expansion: "${var:-default}" },
+					line: 1,
+					column: 6,
+					endLine: 1,
+					endColumn: 21,
 				},
 			],
 		},
 		{
 			code: "echo $@",
 			output: 'echo "$@"',
-			errors: [{ messageId: "unquotedParameterExpansion" }],
+			errors: [
+				{
+					messageId: "unquotedParameterExpansion",
+					data: { expansion: "$@" },
+					line: 1,
+					column: 6,
+					endLine: 1,
+					endColumn: 8,
+				},
+			],
 		},
 		{
 			code: "echo $1",
 			output: 'echo "$1"',
-			errors: [{ messageId: "unquotedParameterExpansion" }],
+			errors: [
+				{
+					messageId: "unquotedParameterExpansion",
+					data: { expansion: "$1" },
+					line: 1,
+					column: 6,
+					endLine: 1,
+					endColumn: 8,
+				},
+			],
 		},
 		{
 			code: "rm $(ls)",
 			output: 'rm "$(ls)"',
-			errors: [{ messageId: "unquotedCommandSubstitution" }],
+			errors: [
+				{
+					messageId: "unquotedCommandSubstitution",
+					line: 1,
+					column: 4,
+					endLine: 1,
+					endColumn: 9,
+				},
+			],
 		},
 		{
 			// Expansion in the command-name position
 			code: "$cmd --help",
 			output: '"$cmd" --help',
-			errors: [{ messageId: "unquotedParameterExpansion" }],
+			errors: [
+				{
+					messageId: "unquotedParameterExpansion",
+					data: { expansion: "$cmd" },
+					line: 1,
+					column: 1,
+					endLine: 1,
+					endColumn: 5,
+				},
+			],
 		},
 		{
 			// Mixed word: report but do not autofix
 			code: "echo prefix$var",
 			output: null,
-			errors: [{ messageId: "unquotedParameterExpansion" }],
+			errors: [
+				{
+					messageId: "unquotedParameterExpansion",
+					data: { expansion: "$var" },
+					line: 1,
+					column: 12,
+					endLine: 1,
+					endColumn: 16,
+				},
+			],
 		},
 		{
 			code: "for f in $files; do echo ok; done",
 			output: 'for f in "$files"; do echo ok; done',
-			errors: [{ messageId: "unquotedParameterExpansion" }],
+			errors: [
+				{
+					messageId: "unquotedParameterExpansion",
+					data: { expansion: "$files" },
+					line: 1,
+					column: 10,
+					endLine: 1,
+					endColumn: 16,
+				},
+			],
 		},
 		{
 			code: "cat > $out",
 			output: 'cat > "$out"',
-			errors: [{ messageId: "unquotedParameterExpansion" }],
+			errors: [
+				{
+					messageId: "unquotedParameterExpansion",
+					data: { expansion: "$out" },
+					line: 1,
+					column: 7,
+					endLine: 1,
+					endColumn: 11,
+				},
+			],
 		},
 		{
 			code: "cp $a $b",
 			output: 'cp "$a" "$b"',
 			errors: [
-				{ messageId: "unquotedParameterExpansion" },
-				{ messageId: "unquotedParameterExpansion" },
+				{
+					messageId: "unquotedParameterExpansion",
+					data: { expansion: "$a" },
+					line: 1,
+					column: 4,
+					endLine: 1,
+					endColumn: 6,
+				},
+				{
+					messageId: "unquotedParameterExpansion",
+					data: { expansion: "$b" },
+					line: 1,
+					column: 7,
+					endLine: 1,
+					endColumn: 9,
+				},
 			],
 		},
 	],
