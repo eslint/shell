@@ -15,11 +15,11 @@ import testPlugin from "./fixtures/test-plugin.js";
 const recommendedConfig = defineConfig([
 	{
 		files: ["**/*.sh", "**/*.bash"],
-		plugins: { shell: shell as never },
+		plugins: { shell },
 		language: "shell/bash",
 		extends: ["shell/recommended"],
 	},
-]) as never;
+]);
 
 function lint(
 	code: string,
@@ -126,6 +126,7 @@ describe("recommended configuration", () => {
 			{
 				files: ["**/*.sh"],
 				plugins: { shell },
+				language: "shell/bash",
 				extends: ["shell/recommended"],
 			},
 		]);
@@ -167,11 +168,11 @@ describe("recommended configuration", () => {
 			defineConfig([
 				{
 					files: ["**/*.sh"],
-					plugins: { shell: shell as never },
+					plugins: { shell },
 					language: "shell/posix",
 					extends: ["shell/recommended"],
 				},
-			]) as never,
+			]),
 			"script.sh",
 		);
 
