@@ -9,6 +9,18 @@ import { defineConfig } from "eslint/config";
 import shell from "../src/index.js";
 import testPlugin from "./fixtures/test-plugin.js";
 
+/**
+ * The recommended config, scoped to shell files the way users apply it.
+ */
+const recommendedConfig = defineConfig([
+	{
+		files: ["**/*.sh", "**/*.bash"],
+		plugins: { shell },
+		language: "shell/bash",
+		extends: ["shell/recommended"],
+	},
+]);
+
 function lint(
 	code: string,
 	rules: Record<string, unknown> = {},
@@ -114,6 +126,7 @@ describe("recommended configuration", () => {
 			{
 				files: ["**/*.sh"],
 				plugins: { shell },
+				language: "shell/bash",
 				extends: ["shell/recommended"],
 			},
 		]);
@@ -129,7 +142,7 @@ describe("recommended configuration", () => {
 		const linter = new Linter();
 		const messages = linter.verify(
 			"if then fi\n",
-			[shell.configs.recommended] as never,
+			recommendedConfig,
 			"script.sh",
 		);
 
@@ -141,21 +154,31 @@ describe("recommended configuration", () => {
 		const linter = new Linter();
 		const messages = linter.verify(
 			"if then fi\n",
-			[shell.configs.recommended] as never,
+			recommendedConfig,
 			"script.bash",
 		);
 
 		expect(messages[0]?.fatal).toBe(true);
 	});
 
-	it("should only apply to shell files", () => {
-		// Valid JavaScript but invalid Bash, so only a Bash parse fails.
-		const code = "if (ready) {}\n";
+	it("should work with any shell language", () => {
 		const linter = new Linter();
-		const config = [shell.configs.recommended] as never;
+		const messages = linter.verify(
+			"echo `pwd`\n",
+			defineConfig([
+				{
+					files: ["**/*.sh"],
+					plugins: { shell },
+					language: "shell/posix",
+					extends: ["shell/recommended"],
+				},
+			]),
+			"script.sh",
+		);
 
-		expect(linter.verify(code, config, "script.sh")[0]?.fatal).toBe(true);
-		expect(linter.verify(code, config, "script.js")).toEqual([]);
+		expect(messages.map(({ ruleId }) => ruleId)).toContain(
+			"shell/no-backticks",
+		);
 	});
 
 	it("should preserve ls iterations when autofixing", () => {
@@ -163,7 +186,7 @@ describe("recommended configuration", () => {
 		const linter = new Linter();
 		const result = linter.verifyAndFix(
 			code,
-			[shell.configs.recommended] as never,
+			recommendedConfig,
 			"script.sh",
 		);
 
@@ -212,7 +235,7 @@ describe("shipped rules", () => {
 		const linter = new Linter();
 		const messages = linter.verify(
 			"echo `pwd`\n",
-			[shell.configs.recommended] as never,
+			recommendedConfig,
 			"script.sh",
 		);
 
@@ -231,11 +254,7 @@ describe("shipped rules", () => {
 			"echo $input",
 			"",
 		].join("\n");
-		const messages = linter.verify(
-			code,
-			[shell.configs.recommended] as never,
-			"script.sh",
-		);
+		const messages = linter.verify(code, recommendedConfig, "script.sh");
 		const ruleIds = new Set(messages.map(message => message.ruleId));
 
 		expect(ruleIds).toContain("shell/no-unused-vars");
@@ -258,11 +277,7 @@ describe("shipped rules", () => {
 			"done",
 			"",
 		].join("\n");
-		const messages = linter.verify(
-			code,
-			[shell.configs.recommended] as never,
-			"script.sh",
-		);
+		const messages = linter.verify(code, recommendedConfig, "script.sh");
 
 		expect(messages).toEqual([]);
 	});

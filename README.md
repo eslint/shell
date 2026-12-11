@@ -27,13 +27,16 @@ import shell from "@eslint/shell";
 
 export default defineConfig([
 	{
-		// use the recommended rules for *.sh and *.bash files
 		files: ["**/*.sh", "**/*.bash"],
 		plugins: { shell },
+		language: "shell/bash",
 		extends: ["shell/recommended"],
 	},
 ]);
 ```
+
+The recommended config contains only rules, so you must specify `files` and
+`language` yourself.
 
 Or configure it manually:
 
@@ -58,11 +61,11 @@ export default defineConfig([
 
 The plugin provides one language per shell dialect:
 
-| Language      | Description                           |
-| ------------- | ------------------------------------- |
-| `shell/bash`  | Bash. Used by the recommended config. |
-| `shell/posix` | POSIX `sh`, without Bash extensions.  |
-| `shell/mksh`  | MirBSD Korn shell.                    |
+| Language      | Description                          |
+| ------------- | ------------------------------------ |
+| `shell/bash`  | Bash.                                |
+| `shell/posix` | POSIX `sh`, without Bash extensions. |
+| `shell/mksh`  | MirBSD Korn shell.                   |
 
 ```js
 import { defineConfig } from "eslint/config";
@@ -72,8 +75,8 @@ export default defineConfig([
 	{
 		files: ["**/*.sh"],
 		plugins: { shell },
-		extends: ["shell/recommended"],
 		language: "shell/posix",
+		extends: ["shell/recommended"],
 	},
 ]);
 ```
