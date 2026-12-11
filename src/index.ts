@@ -8,6 +8,7 @@
 // Plugin
 //------------------------------------------------------------------------------
 
+import type { Plugin } from "@eslint/core";
 import { ShellLanguage } from "./languages/shell-language.js";
 import noBackticks from "./rules/no-backticks.js";
 import noExpansionsInSingleQuotes from "./rules/no-expansions-in-single-quotes.js";
@@ -65,7 +66,7 @@ const plugin = {
 			},
 		},
 	},
-};
+} satisfies Plugin;
 
 //------------------------------------------------------------------------------
 // Exports
