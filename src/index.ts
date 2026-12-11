@@ -48,8 +48,6 @@ const plugin = {
 	configs: {
 		recommended: {
 			name: "shell/recommended",
-			files: ["**/*.sh", "**/*.bash"],
-			language: "shell/bash",
 			plugins: {},
 			rules: {
 				"shell/no-backticks": "error",

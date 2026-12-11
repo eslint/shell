@@ -76,10 +76,9 @@ describe("plugin", () => {
 			expect(recommended.plugins).toHaveProperty("shell", plugin);
 		});
 
-		it("should use the bash language for shell files", () => {
-			expect(recommended.language).toBe("shell/bash");
-			expect(recommended.files).toContain("**/*.sh");
-			expect(recommended.files).toContain("**/*.bash");
+		it("should not specify files or a language", () => {
+			expect(recommended).not.toHaveProperty("files");
+			expect(recommended).not.toHaveProperty("language");
 		});
 
 		it("should configure every rule", () => {
