@@ -120,6 +120,23 @@ describe("language integration", () => {
 });
 
 describe("recommended configuration", () => {
+	it("should be usable with defineConfig() without type casts", () => {
+		// `npm run test:types` fails here if the plugin isn't a valid `Plugin`.
+		const config = defineConfig([
+			{
+				files: ["**/*.sh"],
+				plugins: { shell },
+				extends: ["shell/recommended"],
+			},
+		]);
+		const linter = new Linter();
+		const messages = linter.verify("echo `pwd`\n", config, "script.sh");
+
+		expect(messages.map(({ ruleId }) => ruleId)).toContain(
+			"shell/no-backticks",
+		);
+	});
+
 	it("should parse shell files as Bash", () => {
 		const linter = new Linter();
 		const messages = linter.verify(
