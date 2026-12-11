@@ -38,7 +38,7 @@ const plugin = {
 	meta: {
 		name: "@eslint/shell",
 		namespace: "shell",
-		version: "0.1.2", // x-release-please-version
+		version: "0.2.0", // x-release-please-version
 	},
 	languages: {
 		bash: new ShellLanguage({ mode: "bash" }),
