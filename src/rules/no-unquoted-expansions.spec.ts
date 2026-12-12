@@ -57,9 +57,14 @@ ruleTester.run("no-unquoted-expansions", rule as never, {
 		// Escaped characters don't form an extended glob
 		"echo ${flag:+@\\ (a|b)}",
 		"echo ${flag:+\\@(a|b)}",
+		"echo ${flag:+@'x'(a|b)}",
 		// Alternate values of safe special parameters
 		"echo ${?:+--verbose}",
 		'echo ${#:+"$out"}',
+		// Default values of safe special parameters that can't split
+		"echo ${?:-0}",
+		"echo ${!:-none}",
+		'echo ${!:-"two words"}',
 	],
 	invalid: [
 		{
@@ -166,6 +171,78 @@ ruleTester.run("no-unquoted-expansions", rule as never, {
 					column: 6,
 					endLine: 1,
 					endColumn: 17,
+				},
+			],
+		},
+		{
+			// Empty quotes don't stop an extended glob: `@''(a|b)` is `@(a|b)`
+			code: "echo ${flag:+@''(a|b)}",
+			output: null,
+			errors: [
+				{
+					messageId: "unquotedAlternateValue",
+					data: { expansion: "${flag:+@''(a|b)}" },
+					line: 1,
+					column: 6,
+					endLine: 1,
+					endColumn: 23,
+				},
+			],
+		},
+		{
+			code: 'echo ${flag:+@""(a|b)}',
+			output: null,
+			errors: [
+				{
+					messageId: "unquotedAlternateValue",
+					data: { expansion: '${flag:+@""(a|b)}' },
+					line: 1,
+					column: 6,
+					endLine: 1,
+					endColumn: 23,
+				},
+			],
+		},
+		{
+			// `$!` is unset when no background job has run
+			code: "echo ${!:-two words}",
+			output: 'echo "${!:-two words}"',
+			errors: [
+				{
+					messageId: "unquotedParameterExpansion",
+					data: { expansion: "${!:-two words}" },
+					line: 1,
+					column: 6,
+					endLine: 1,
+					endColumn: 21,
+				},
+			],
+		},
+		{
+			code: "echo ${flag:+${!:-two words}}",
+			output: 'echo ${flag:+"${!:-two words}"}',
+			errors: [
+				{
+					messageId: "unquotedParameterExpansion",
+					data: { expansion: "${!:-two words}" },
+					line: 1,
+					column: 14,
+					endLine: 1,
+					endColumn: 29,
+				},
+			],
+		},
+		{
+			code: "echo ${!:-$out}",
+			output: 'echo ${!:-"$out"}',
+			errors: [
+				{
+					messageId: "unquotedParameterExpansion",
+					data: { expansion: "$out" },
+					line: 1,
+					column: 11,
+					endLine: 1,
+					endColumn: 15,
 				},
 			],
 		},

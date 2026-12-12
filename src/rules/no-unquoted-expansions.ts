@@ -7,7 +7,7 @@
 // Imports
 //------------------------------------------------------------------------------
 
-import type { ShellRuleDefinition, WordNode } from "../types.js";
+import type { ShellRuleDefinition, WordNode, WordPartNode } from "../types.js";
 import { startsWithCommand } from "./utils.js";
 
 //------------------------------------------------------------------------------
@@ -27,6 +27,12 @@ const SAFE_PARAMETERS = new Set(["?", "$", "!", "#", "-"]);
 const ALTERNATE_VALUE_OPERATORS = new Set(["+", ":+"]);
 
 /**
+ * Operators of the "use default value" expansion. `${var:-word}` expands to
+ * `word` when the parameter is unset (or empty, with `:`).
+ */
+const DEFAULT_VALUE_OPERATORS = new Set(["-", ":-", "=", ":="]);
+
+/**
  * Text that makes unquoted text split (whitespace) or glob (`*`, `?`, `[`,
  * and the extended glob operators `+(`, `@(` and `!(`) after expansion.
  */
@@ -42,13 +48,37 @@ const SPLIT_OR_GLOB_CHARS = /[\s*?[]|[+@!]\(/u;
  * @returns `true` if the word has unquoted text that splits or globs.
  */
 function hasSplittingText(word: WordNode): boolean {
-	return word.parts.some(
-		part =>
-			part.type === "ExtendedGlob" ||
-			(part.type === "Literal" &&
-				// Replace escaped characters instead of removing them, so
-				// that `@\ (a|b)` doesn't become the extended glob `@(a|b)`.
-				SPLIT_OR_GLOB_CHARS.test(part.value.replace(/\\./gsu, "_"))),
+	/*
+	 * Join the parts into one string, because an extended glob can span
+	 * parts: `@''(a|b)` is still `@(a|b)`. Escaped characters and other
+	 * parts become `_`, so they can't split, glob, or join into `@(`.
+	 */
+	let text = "";
+
+	for (const part of word.parts) {
+		if (part.type === "ExtendedGlob") {
+			return true;
+		}
+
+		if (part.type === "Literal") {
+			text += part.value.replace(/\\./gsu, "_");
+		} else if (!isEmptyQuotes(part)) {
+			text += "_";
+		}
+	}
+
+	return SPLIT_OR_GLOB_CHARS.test(text);
+}
+
+/**
+ * Checks whether a word part is an empty quoted string, such as `''` or `""`.
+ * @param part The word part to check.
+ * @returns `true` if the part is empty quotes.
+ */
+function isEmptyQuotes(part: WordPartNode): boolean {
+	return (
+		(part.type === "SingleQuotedString" && part.value === "") ||
+		(part.type === "DoubleQuotedString" && part.parts.length === 0)
 	);
 }
 
@@ -107,11 +137,26 @@ const rule: ShellRuleDefinition<{
 						ALTERNATE_VALUE_OPERATORS.has(part.operator);
 
 					/*
-					 * Safe parameters never split, but `${?:+word}` expands
-					 * to `word`, so alternate values are still checked.
+					 * Safe parameters never split, but `${?:+word}` and
+					 * `${!:-word}` can expand to `word`. Alternate values are
+					 * checked below, and default values are checked here.
 					 */
 					if (!isAlternateValue && SAFE_PARAMETERS.has(part.name)) {
-						continue;
+						const defaultWord =
+							part.operator !== null &&
+							DEFAULT_VALUE_OPERATORS.has(part.operator)
+								? part.word
+								: null;
+
+						// Report the expansion only if its default value is
+						// unquoted text that splits or globs.
+						if (!defaultWord || !hasSplittingText(defaultWord)) {
+							if (defaultWord) {
+								checkWord(defaultWord, isForWord);
+							}
+
+							continue;
+						}
 					}
 
 					if (isAlternateValue) {
