@@ -7,7 +7,7 @@
 // Imports
 //------------------------------------------------------------------------------
 
-import type { ShellRuleDefinition, WordNode, WordPartNode } from "../types.js";
+import type { ShellRuleDefinition, WordNode } from "../types.js";
 import { startsWithCommand } from "./utils.js";
 
 //------------------------------------------------------------------------------
@@ -20,67 +20,8 @@ import { startsWithCommand } from "./utils.js";
  */
 const SAFE_PARAMETERS = new Set(["?", "$", "!", "#", "-"]);
 
-/**
- * Operators of the "use alternate value" expansion. `${var:+word}` expands
- * to `word` or to nothing, so it's `word` that needs quoting.
- */
+/** Operators of the "use alternate value" expansion: `${var+word}` and `${var:+word}`. */
 const ALTERNATE_VALUE_OPERATORS = new Set(["+", ":+"]);
-
-/**
- * Operators of the "use default value" expansion. `${var:-word}` expands to
- * `word` when the parameter is unset (or empty, with `:`).
- */
-const DEFAULT_VALUE_OPERATORS = new Set(["-", ":-", "=", ":="]);
-
-/**
- * Text that makes unquoted text split (whitespace) or glob (`*`, `?`, `[`,
- * and the extended glob operators `+(`, `@(` and `!(`) after expansion.
- */
-const SPLIT_OR_GLOB_CHARS = /[\s*?[]|[+@!]\(/u;
-
-/**
- * Checks whether a word has unquoted text that the shell would split or glob.
- * Escaped characters such as `\ ` are skipped because they don't split.
- * Extended glob patterns such as `@(a|b)` count too, because they expand to
- * matching file names when `extglob` is enabled. Inside `${...}` the parser
- * keeps them as literal text, elsewhere as `ExtendedGlob` parts.
- * @param word The word to check.
- * @returns `true` if the word has unquoted text that splits or globs.
- */
-function hasSplittingText(word: WordNode): boolean {
-	/*
-	 * Join the parts into one string, because an extended glob can span
-	 * parts: `@''(a|b)` is still `@(a|b)`. Escaped characters and other
-	 * parts become `_`, so they can't split, glob, or join into `@(`.
-	 */
-	let text = "";
-
-	for (const part of word.parts) {
-		if (part.type === "ExtendedGlob") {
-			return true;
-		}
-
-		if (part.type === "Literal") {
-			text += part.value.replace(/\\./gsu, "_");
-		} else if (!isEmptyQuotes(part)) {
-			text += "_";
-		}
-	}
-
-	return SPLIT_OR_GLOB_CHARS.test(text);
-}
-
-/**
- * Checks whether a word part is an empty quoted string, such as `''` or `""`.
- * @param part The word part to check.
- * @returns `true` if the part is empty quotes.
- */
-function isEmptyQuotes(part: WordPartNode): boolean {
-	return (
-		(part.type === "SingleQuotedString" && part.value === "") ||
-		(part.type === "DoubleQuotedString" && part.parts.length === 0)
-	);
-}
 
 /** Heredoc-style redirect operators whose targets never word-split. */
 const NON_SPLITTING_REDIRECTS = new Set(["<<", "<<-", "<<<"]);
@@ -90,10 +31,7 @@ const NON_SPLITTING_REDIRECTS = new Set(["<<", "<<-", "<<<"]);
 //------------------------------------------------------------------------------
 
 const rule: ShellRuleDefinition<{
-	MessageIds:
-		| "unquotedParameterExpansion"
-		| "unquotedCommandSubstitution"
-		| "unquotedAlternateValue";
+	MessageIds: "unquotedParameterExpansion" | "unquotedCommandSubstitution";
 }> = {
 	meta: {
 		type: "problem",
@@ -110,8 +48,6 @@ const rule: ShellRuleDefinition<{
 				'Double quote "{{expansion}}" to prevent word splitting and globbing.',
 			unquotedCommandSubstitution:
 				"Quote this command substitution to prevent word splitting.",
-			unquotedAlternateValue:
-				'Double quote the alternate value in "{{expansion}}" to prevent word splitting and globbing.',
 		},
 	},
 
@@ -132,50 +68,25 @@ const rule: ShellRuleDefinition<{
 						continue;
 					}
 
-					const isAlternateValue =
-						part.operator !== null &&
-						ALTERNATE_VALUE_OPERATORS.has(part.operator);
-
 					/*
-					 * Safe parameters never split, but `${?:+word}` and
-					 * `${!:-word}` can expand to `word`. Alternate values are
-					 * checked below, and default values are checked here.
+					 * `${var:+word}` expands to `word` or to nothing. Quoting
+					 * the whole expansion would turn "nothing" into an empty
+					 * argument, so only the expansions inside `word` are
+					 * checked. Unquoted text in `word` is left alone, because
+					 * it's often meant to split, as in `${out:+-o "$out"}`.
 					 */
-					if (!isAlternateValue && SAFE_PARAMETERS.has(part.name)) {
-						const defaultWord =
-							part.operator !== null &&
-							DEFAULT_VALUE_OPERATORS.has(part.operator)
-								? part.word
-								: null;
-
-						// Report the expansion only if its default value is
-						// unquoted text that splits or globs.
-						if (!defaultWord || !hasSplittingText(defaultWord)) {
-							if (defaultWord) {
-								checkWord(defaultWord, isForWord);
-							}
-
-							continue;
-						}
-					}
-
-					if (isAlternateValue) {
+					if (
+						part.operator !== null &&
+						ALTERNATE_VALUE_OPERATORS.has(part.operator)
+					) {
 						if (part.word) {
-							// Quoting the whole expansion would change its meaning
-							// when the parameter is unset, so there's no autofix.
-							if (hasSplittingText(part.word)) {
-								context.report({
-									node: part,
-									messageId: "unquotedAlternateValue",
-									data: {
-										expansion: sourceCode.getText(part),
-									},
-								});
-							}
-
 							checkWord(part.word, isForWord);
 						}
 
+						continue;
+					}
+
+					if (SAFE_PARAMETERS.has(part.name)) {
 						continue;
 					}
 				}

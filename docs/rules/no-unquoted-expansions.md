@@ -17,8 +17,8 @@ This rule warns about unquoted parameter expansions (`$var`, `${var}`, `$@`, `$1
 The rule does not warn about:
 
 - expansions inside double quotes;
-- parameters that can't contain whitespace: `$?`, `$$`, `$!`, `$#`, `$-`, and length expansions such as `${#array[@]}`. A default value such as `${!:-two words}` is still reported, because it expands to that value when the parameter is unset;
-- alternate value expansions such as `${var:+"$var"}`, which expand to nothing when the parameter is unset. The rule checks the alternate value instead, so `${var:+$var}` is still reported, and so is unquoted text that would split or glob, such as `${var:+two words}`, `${var:+*.txt}` or the extended glob `${var:+@(a|b)}`. This also applies to the safe parameters above, so `${?:+$var}` is reported;
+- parameters that can't contain whitespace: `$?`, `$$`, `$!`, `$#`, `$-`, and length expansions such as `${#array[@]}`;
+- alternate value expansions such as `${var:+"$var"}`, which expand to nothing when the parameter is unset. The rule checks the expansions inside the alternate value instead, so `${var:+$var}` and `${?:+$var}` are still reported. Unquoted text in the alternate value is allowed, because it's usually meant to split into separate arguments, as in `${out:+-o "$out"}`;
 - contexts where the shell doesn't split words: variable assignments (`x=$y`), `[[ ... ]]`, `case` subjects, arithmetic such as `$((...))`, and heredoc or herestring redirects (`<<`, `<<-`, `<<<`).
 
 This rule is autofixable when the expansion is the entire word: `$var` becomes `"$var"`. Words that mix an expansion with other text, such as `prefix$var`, are reported but not fixed.
@@ -64,7 +64,7 @@ echo $((count + 1))
 
 cat <<< $input
 
-cmd ${name:+"$name"}
+wget ${output:+-o "$output"} "$url"
 ```
 
 ## Options
