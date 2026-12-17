@@ -26,9 +26,11 @@ const EXPANSION_LIKE = /\$[A-Za-z_{(]|`[^`]+`/u;
 const rule: ShellRuleDefinition<{ MessageIds: "expansionInSingleQuotes" }> = {
 	meta: {
 		type: "suggestion",
+		languages: ["shell/bash", "shell/posix", "shell/mksh"],
 		docs: {
 			description:
 				"Disallow expansion-like syntax inside single quotes, where it is not expanded",
+			dialects: ["Bash", "POSIX", "mksh"],
 			recommended: true,
 			url: "https://github.com/eslint/shell/blob/main/docs/rules/no-expansions-in-single-quotes.md",
 		},

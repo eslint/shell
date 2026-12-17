@@ -16,8 +16,10 @@ import type { ShellRuleDefinition } from "../types.js";
 const rule: ShellRuleDefinition<{ MessageIds: "uselessEcho" }> = {
 	meta: {
 		type: "suggestion",
+		languages: ["shell/bash", "shell/posix", "shell/mksh"],
 		docs: {
 			description: "Disallow useless `echo` inside command substitutions",
+			dialects: ["Bash", "POSIX", "mksh"],
 			recommended: true,
 			url: "https://github.com/eslint/shell/blob/main/docs/rules/no-useless-echo.md",
 		},

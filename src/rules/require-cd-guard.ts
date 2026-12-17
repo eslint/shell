@@ -18,9 +18,11 @@ const rule: ShellRuleDefinition<{
 }> = {
 	meta: {
 		type: "problem",
+		languages: ["shell/bash", "shell/posix", "shell/mksh"],
 		docs: {
 			description:
 				"Require `cd` failures to be handled, e.g. `cd ... || exit`",
+			dialects: ["Bash", "POSIX", "mksh"],
 			recommended: true,
 			url: "https://github.com/eslint/shell/blob/main/docs/rules/require-cd-guard.md",
 		},
