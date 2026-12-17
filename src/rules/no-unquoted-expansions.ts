@@ -20,6 +20,9 @@ import { startsWithCommand } from "./utils.js";
  */
 const SAFE_PARAMETERS = new Set(["?", "$", "!", "#", "-"]);
 
+/** Operators of the "use alternate value" expansion: `${var+word}` and `${var:+word}`. */
+const ALTERNATE_VALUE_OPERATORS = new Set(["+", ":+"]);
+
 /** Heredoc-style redirect operators whose targets never word-split. */
 const NON_SPLITTING_REDIRECTS = new Set(["<<", "<<-", "<<<"]);
 
@@ -61,7 +64,29 @@ const rule: ShellRuleDefinition<{
 				}
 
 				if (part.type === "ParameterExpansion") {
-					if (part.lengthOf || SAFE_PARAMETERS.has(part.name)) {
+					if (part.lengthOf) {
+						continue;
+					}
+
+					/*
+					 * `${var:+word}` expands to `word` or to nothing. Quoting
+					 * the whole expansion would turn "nothing" into an empty
+					 * argument, so only the expansions inside `word` are
+					 * checked. Unquoted text in `word` is left alone, because
+					 * it's often meant to split, as in `${out:+-o "$out"}`.
+					 */
+					if (
+						part.operator !== null &&
+						ALTERNATE_VALUE_OPERATORS.has(part.operator)
+					) {
+						if (part.word) {
+							checkWord(part.word, isForWord);
+						}
+
+						continue;
+					}
+
+					if (SAFE_PARAMETERS.has(part.name)) {
 						continue;
 					}
 				}
