@@ -24,18 +24,18 @@ describe("types", () => {
 
 		expectTypeOf(program.type).toEqualTypeOf<"Program">();
 		expectTypeOf(program.body).toEqualTypeOf<StatementNode[]>();
-		expectTypeOf(program).toMatchTypeOf<ShellNode>();
+		expectTypeOf(program).toExtend<ShellNode>();
 	});
 
 	it("should type Command nodes as statements", () => {
-		expectTypeOf<CommandNode>().toMatchTypeOf<StatementNode>();
+		expectTypeOf<CommandNode>().toExtend<StatementNode>();
 		expectTypeOf<CommandNode["redirects"]>().toBeArray();
 	});
 
 	it("should discriminate word parts by type", () => {
 		const part = { type: "Literal", start: 0, end: 1, value: "x" } as const;
 
-		expectTypeOf(part).toMatchTypeOf<WordPartNode>();
+		expectTypeOf(part).toExtend<WordPartNode>();
 	});
 
 	it("should type rule definitions", () => {
