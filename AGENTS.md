@@ -33,11 +33,13 @@ npm install
 npm test               # Vitest: src/**/*.spec.ts and tests/**/*.test.ts
 npm run test:types     # tsc type check
 npm run lint           # ESLint
+npm run lint:unused    # Knip: unused files, exports, and dependencies
+npm run lint:types     # Are the Types Wrong: type definitions of the packed package
 npm run fmt:check      # Prettier check (npm run fmt to write)
 npm run build          # Compile to dist/
 ```
 
-CI runs `fmt:check`, `lint`, `build`, `test`, and `test:types`. Run all of them before opening a pull request.
+CI runs `fmt:check`, `lint`, `lint:unused`, `lint:types`, `build`, `test`, and `test:types`. Run all of them before opening a pull request.
 
 ## Code conventions
 
