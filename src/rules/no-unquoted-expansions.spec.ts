@@ -55,6 +55,9 @@ ruleTester.run("no-unquoted-expansions", rule as never, {
 		// Alternate values of safe special parameters
 		"echo ${?:+--verbose}",
 		'echo ${#:+"$out"}',
+		// `$?` is always set, so its default value is never used
+		"echo ${?:-$out}",
+		'echo ${!:-"$out"}',
 	],
 	invalid: [
 		{
@@ -68,6 +71,21 @@ ruleTester.run("no-unquoted-expansions", rule as never, {
 					column: 17,
 					endLine: 1,
 					endColumn: 21,
+				},
+			],
+		},
+		{
+			// `$!` is unset until a background job runs
+			code: "echo ${flag:+${!:-$out}}",
+			output: 'echo ${flag:+${!:-"$out"}}',
+			errors: [
+				{
+					messageId: "unquotedParameterExpansion",
+					data: { expansion: "$out" },
+					line: 1,
+					column: 19,
+					endLine: 1,
+					endColumn: 23,
 				},
 			],
 		},

@@ -87,6 +87,15 @@ const rule: ShellRuleDefinition<{
 					}
 
 					if (SAFE_PARAMETERS.has(part.name)) {
+						// `$!` can be unset, so `${!:-word}` can expand to `word`.
+						if (
+							part.name === "!" &&
+							part.word &&
+							(part.operator === "-" || part.operator === ":-")
+						) {
+							checkWord(part.word, isForWord);
+						}
+
 						continue;
 					}
 				}
