@@ -6,9 +6,12 @@ import { describe, expectTypeOf, it } from "vitest";
 import type {
 	ShellNode,
 	ShellRuleDefinition,
+	ShellRuleVisitor,
 	CommandNode,
+	IdentifierNode,
 	ProgramNode,
 	StatementNode,
+	WordNode,
 	WordPartNode,
 } from "./types.js";
 
@@ -42,5 +45,24 @@ describe("types", () => {
 		expectTypeOf<
 			ShellRuleDefinition<{ MessageIds: "oops" }>
 		>().toHaveProperty("create");
+	});
+
+	it("should allow selectors as visitor keys", () => {
+		const visitor = {
+			Command(node) {
+				expectTypeOf(node).toEqualTypeOf<CommandNode>();
+			},
+			"Command:exit"(node) {
+				expectTypeOf(node).toEqualTypeOf<CommandNode>();
+			},
+			"Command > Word"(node: WordNode) {
+				expectTypeOf(node).toEqualTypeOf<WordNode>();
+			},
+			"Identifier[name='PATH']:exit"(node: IdentifierNode) {
+				expectTypeOf(node).toEqualTypeOf<IdentifierNode>();
+			},
+		} satisfies ShellRuleVisitor;
+
+		expectTypeOf(visitor).toExtend<ShellRuleVisitor>();
 	});
 });
