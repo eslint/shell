@@ -37,5 +37,4 @@ jobs:
             - name: Build and Publish
               run: |
                   npm install
-                  npm run build
                   npm publish --provenance
