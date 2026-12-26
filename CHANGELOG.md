@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/eslint/shell/compare/shell-v0.2.0...shell-v0.2.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* allow selectors as keys in `ShellRuleVisitor` ([#57](https://github.com/eslint/shell/issues/57)) ([027e0f8](https://github.com/eslint/shell/commit/027e0f88d500663a3c41bdfe7c6edc4355226a7c))
+
 ## [0.2.0](https://github.com/eslint/shell/compare/shell-v0.1.2...shell-v0.2.0) (2026-12-11)
 
 
