@@ -32,9 +32,11 @@ const rule: ShellRuleDefinition<{
 }> = {
 	meta: {
 		type: "problem",
+		languages: ["shell/bash", "shell/posix", "shell/mksh"],
 		docs: {
 			description:
 				"Require quoting parameter expansions and command substitutions that are subject to word splitting",
+			dialects: ["Bash", "POSIX", "mksh"],
 			recommended: true,
 			url: "https://github.com/eslint/shell/blob/main/docs/rules/no-unquoted-expansions.md",
 		},

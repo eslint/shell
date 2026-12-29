@@ -58,7 +58,17 @@ describe("plugin", () => {
 
 	it("should give every rule meta docs and messages", () => {
 		for (const [ruleId, rule] of Object.entries(plugin.rules)) {
+			expect(rule.meta?.languages, ruleId).toEqual([
+				"shell/bash",
+				"shell/posix",
+				"shell/mksh",
+			]);
 			expect(rule.meta?.docs?.description, ruleId).toBeTruthy();
+			expect(rule.meta?.docs?.dialects, ruleId).toEqual([
+				"Bash",
+				"POSIX",
+				"mksh",
+			]);
 			expect(rule.meta?.docs?.recommended, ruleId).toBe(true);
 			expect(rule.meta?.messages, ruleId).toBeTruthy();
 			expect(rule.meta?.schema, ruleId).toBeDefined();

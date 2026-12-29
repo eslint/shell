@@ -45,8 +45,10 @@ function hasPotentialExpansion(word: WordNode): boolean {
 const rule: ShellRuleDefinition<{ MessageIds: "uselessCat" }> = {
 	meta: {
 		type: "suggestion",
+		languages: ["shell/bash", "shell/posix", "shell/mksh"],
 		docs: {
 			description: "Disallow useless `cat` at the start of a pipeline",
+			dialects: ["Bash", "POSIX", "mksh"],
 			recommended: true,
 			url: "https://github.com/eslint/shell/blob/main/docs/rules/no-useless-cat.md",
 		},

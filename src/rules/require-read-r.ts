@@ -22,8 +22,10 @@ const optionsWithArguments = new Set(["a", "d", "i", "n", "N", "p", "t", "u"]);
 const rule: ShellRuleDefinition<{ MessageIds: "missingR" }> = {
 	meta: {
 		type: "problem",
+		languages: ["shell/bash", "shell/posix", "shell/mksh"],
 		docs: {
 			description: "Require `read -r` so backslashes are not mangled",
+			dialects: ["Bash", "POSIX", "mksh"],
 			recommended: true,
 			url: "https://github.com/eslint/shell/blob/main/docs/rules/require-read-r.md",
 		},

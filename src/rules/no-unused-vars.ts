@@ -82,8 +82,10 @@ const rule: ShellRuleDefinition<{
 }> = {
 	meta: {
 		type: "problem",
+		languages: ["shell/bash", "shell/posix", "shell/mksh"],
 		docs: {
 			description: "Disallow variables that are assigned but never used",
+			dialects: ["Bash", "POSIX", "mksh"],
 			recommended: true,
 			url: "https://github.com/eslint/shell/blob/main/docs/rules/no-unused-vars.md",
 		},
